@@ -1,0 +1,420 @@
+{
+  "name": "Automated Dutch housing",
+  "nodes": [
+    {
+      "parameters": {
+        "url": "https://opendata.cbs.nl/ODataApi/OData/85773ENG/TypedDataSet?$format=json",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "$filter",
+              "value": "=Periods gt '{{ $('SQL query - Latest date').item.json.last_period }}'"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        208,
+        256
+      ],
+      "id": "44f64b95-b27a-45c3-8057-9fe65467ded8",
+      "name": "HTTP Request",
+      "retryOnFail": true
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "value",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        656,
+        160
+      ],
+      "id": "cce56bbc-a475-4aea-aae4-83a10441ca19",
+      "name": "Split Out"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1eb462ef-1785-40ab-89a5-929a14726826",
+              "name": "period_code",
+              "value": "={{ $json.Periods }}",
+              "type": "string"
+            },
+            {
+              "id": "390ba233-79e6-4478-8187-44d434c50468",
+              "name": "period_start",
+              "value": "={{ $json.Periods.slice(0,4) + '-' + $json.Periods.slice(6,8) + '-01' }}",
+              "type": "string"
+            },
+            {
+              "id": "6f1397fc-69a9-4aca-996b-aae644b26bdd",
+              "name": "price_index",
+              "value": "={{ $json.PriceIndexSellingPrices_1 }}",
+              "type": "number"
+            },
+            {
+              "id": "bfc2edc6-9552-4a14-8266-1f53f98677de",
+              "name": "avg_price",
+              "value": "={{ $json.AveragePurchasePrice_7 }}",
+              "type": "number"
+            },
+            {
+              "id": "541a930b-a989-4c94-b018-df6db09b55bc",
+              "name": "sold_count",
+              "value": "={{ $json.SoldHomes_4 }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        880,
+        160
+      ],
+      "id": "afe83228-94b0-4767-b238-ea3963a1ef9b",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "table": {
+          "__rl": true,
+          "value": "housing_price_index",
+          "mode": "list",
+          "cachedResultName": "housing_price_index"
+        },
+        "columnToMatchOn": "period_code",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.6,
+      "position": [
+        1328,
+        160
+      ],
+      "id": "b3739784-0414-4a25-8979-7a22da0ed551",
+      "name": "Insert or update rows in a table"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "223ab9ae-0ae1-4f9b-86d8-1f58c1070e8e",
+              "leftValue": "={{ $json.period_code }}",
+              "rightValue": "MM",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        1104,
+        160
+      ],
+      "id": "6bec0ec4-89f8-448e-b00b-6c21e2d6de9d",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -240,
+        256
+      ],
+      "id": "91fb884e-4d9d-4875-b7c6-461bc73b97cd",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.noOp",
+      "typeVersion": 1,
+      "position": [
+        656,
+        352
+      ],
+      "id": "5d8fb27f-3135-4b2a-88e2-0f9c36b9b28c",
+      "name": "No Operation, do nothing"
+    },
+    {
+      "parameters": {
+        "resource": "dataset",
+        "operation": "refresh"
+      },
+      "type": "n8n-nodes-powerbi.powerBi",
+      "typeVersion": 1,
+      "position": [
+        2000,
+        160
+      ],
+      "id": "738896c6-e98e-4735-842a-a79bc7549bc7",
+      "name": "Refresh a dataset",
+      "disabled": true
+    },
+    {
+      "parameters": {
+        "content": "### Not implemented: \n\nwould refresh the published Power BI dataset. Requires Power BI Service (paid licence) and a data gateway. In this project the dashboard is refreshed manually in Power BI Desktop",
+        "width": 272,
+        "color": "#DDC5C5"
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1936,
+        352
+      ],
+      "typeVersion": 1,
+      "id": "e1dc331f-34e6-4f35-a441-df289348f808",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT DATE_FORMAT(period_start, '%M %Y') AS month_label,\n  price_index,\n  mom_pct,\n  yoy_pct\nFROM kpi_housing\nORDER BY period_start DESC\nLIMIT 1;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.6,
+      "position": [
+        1552,
+        160
+      ],
+      "id": "880ed529-47cf-4f3e-b4a9-c64f77985640",
+      "name": "Execute a SQL query1",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "fromEmail": "your@mail.com",
+        "toEmail": "another@mail.com",
+        "subject": "=New CBS housing data:  {{ $json.month_label }}",
+        "emailFormat": "text",
+        "text": "=Dutch house prices, {{ $json.month_label }}\n\nPrice index: {{ $json.price_index }} (2020 = 100)\nChange vs previous month: {{ $json.mom_pct }}%\nChange vs same month last year: {{ $json.yoy_pct }}%\nUpdate the Dashboard manually. \nSource: CBS StatLine, table 85773ENG",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1776,
+        160
+      ],
+      "id": "4cd006ee-ab11-4876-8c73-ab500c214d0c",
+      "name": "Send an Email",
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT COALESCE(MAX(period_code), '1994MM12') AS last_period\nFROM housing_price_index;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.mySql",
+      "typeVersion": 2.6,
+      "position": [
+        -16,
+        256
+      ],
+      "id": "e4fb44c9-8dd5-4c41-96f4-31dfb32f6491",
+      "name": "SQL query - Latest date"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "a1b23aea-82c4-4ac9-8582-625c954541b4",
+              "leftValue": "={{ $json.value.length > 0 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        432,
+        256
+      ],
+      "id": "6a6ed1b0-89da-4f90-8b4e-ff9fb8730385",
+      "name": "If - New row added"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If - New row added",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Out": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Insert or update rows in a table",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "SQL query - Latest date",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Insert or update rows in a table": {
+      "main": [
+        [
+          {
+            "node": "Execute a SQL query1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Execute a SQL query1": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send an Email": {
+      "main": [
+        [
+          {
+            "node": "Refresh a dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SQL query - Latest date": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If - New row added": {
+      "main": [
+        [
+          {
+            "node": "Split Out",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No Operation, do nothing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": false
+  },
+  "versionId": "cf119d59-acef-4494-9ddd-9ba16456bef5",
+  "meta": {
+    "templateCredsSetupCompleted": true
+  },
+  "nodeGroups": [],
+  "tags": []
+}
